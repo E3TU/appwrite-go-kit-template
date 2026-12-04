@@ -6,7 +6,7 @@ package router
 
 import (
 	"github.com/E3TU/appwrite-go-kit-template/internal/handlers"
-	"github.com/e3tu/appwrite-base"
+	base "github.com/e3tu/appwrite-base"
 	"github.com/gin-gonic/gin"
 )
 
@@ -21,7 +21,7 @@ func New(b *base.Base, todosTable, sessionHeader string) *gin.Engine {
 	r.Use(gin.Logger(), gin.Recovery())
 
 	r.GET("/healthz", h.Health)
-	r.GET("/v1/capabilities", h.Capabilities)
+	r.GET("/capabilities", h.Capabilities)
 
 	v1 := r.Group("/v1")
 
