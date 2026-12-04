@@ -50,6 +50,7 @@ over the file, so containers and CI can inject real values instead.
 | GET    | `/v1/me`                   | auth + session    |
 | POST   | `/v1/files`                | storage + session |
 | GET    | `/v1/files/:id/url`        | storage           |
+| POST   | `/v1/functions/:id/execute`| functions + session |
 
 "session" means the `a_session_<project>` cookie from a signed-in Appwrite user.
 

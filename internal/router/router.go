@@ -21,17 +21,18 @@ func New(b *base.Base, todosTable, sessionHeader string) *gin.Engine {
 	r.Use(gin.Logger(), gin.Recovery())
 
 	r.GET("/healthz", h.Health)
-	r.GET("/capabilities", h.Capabilities)
+	r.GET("/v1/capabilities", h.Capabilities)
 
 	v1 := r.Group("/v1")
 
 	_, hasDB := b.DB()
 	_, hasStorage := b.Storage()
+	_, hasFunctions := b.Functions()
 	authSvc, hasAuth := b.Auth()
 
 	// Reads stay public so the template can be explored with curl.
-	// Writes are registered on this group: guarded when auth is enabled,
-	// open when it is not.
+	// Writes and function executions are registered on this group: guarded
+	// when auth is enabled, open when it is not.
 	writes := v1.Group("")
 	if hasAuth {
 		writes.Use(authSvc.Middleware(sessionHeader))
@@ -47,6 +48,9 @@ func New(b *base.Base, todosTable, sessionHeader string) *gin.Engine {
 	if hasStorage {
 		writes.POST("/files", h.UploadFile)
 		v1.GET("/files/:id/url", h.PublicFile)
+	}
+	if hasFunctions {
+		writes.POST("/functions/:id/execute", h.ExecuteFunction)
 	}
 
 	return r

@@ -109,6 +109,14 @@ func Load() (Env, error) {
 		todosTable = "todos"
 	}
 
+	functionsOn, err := envBool("APPWRITE_FUNCTIONS_ENABLED")
+	if err != nil {
+		return Env{}, err
+	}
+	if functionsOn {
+		cfg.Functions = &base.FunctionsConfig{}
+	}
+
 	listen := strings.TrimSpace(os.Getenv("APPWRITE_LISTEN"))
 	if listen == "" {
 		listen = ":8080"
