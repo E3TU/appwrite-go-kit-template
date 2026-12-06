@@ -42,7 +42,7 @@ over the file, so containers and CI can inject real values instead.
 | Method | Path                       | Needs             |
 |--------|----------------------------|-------------------|
 | GET    | `/healthz`                 | nothing           |
-| GET    | `/v1/capabilities`         | nothing           |
+| GET    | `/capabilities`         | nothing           |
 | GET    | `/v1/todos`                | db                |
 | POST   | `/v1/todos`                | db + session      |
 | PUT    | `/v1/todos/:id`            | db + session      |
