@@ -43,7 +43,7 @@ over the file, so containers and CI can inject real values instead.
 |--------|----------------------------|-------------------|
 | OPTIONS| any `/v1/...`              | allowed origin    |
 | GET    | `/healthz`                 | nothing           |
-| GET    | `/capabilities`         | nothing           |
+| GET    | `/v1/capabilities`      | nothing           |
 | POST   | `/v1/register`             | auth              |
 | POST   | `/v1/login`                | auth              |
 | POST   | `/v1/logout`               | auth + session    |

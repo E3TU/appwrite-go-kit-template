@@ -30,7 +30,7 @@ func New(b *base.Base, todosTable, sessionHeader string, allowedOrigins []string
 	r.Use(middleware.CORS(allowedOrigins, extraHeaders))
 
 	r.GET("/healthz", h.Health)
-	r.GET("/capabilities", h.Capabilities)
+	r.GET("/v1/capabilities", h.Capabilities)
 
 	v1 := r.Group("/v1")
 
