@@ -44,6 +44,9 @@ over the file, so containers and CI can inject real values instead.
 | OPTIONS| any `/v1/...`              | allowed origin    |
 | GET    | `/healthz`                 | nothing           |
 | GET    | `/capabilities`         | nothing           |
+| POST   | `/v1/register`             | auth              |
+| POST   | `/v1/login`                | auth              |
+| POST   | `/v1/logout`               | auth + session    |
 | GET    | `/v1/todos`                | db                |
 | POST   | `/v1/todos`                | db + session      |
 | PUT    | `/v1/todos/:id`            | db + session      |
@@ -54,6 +57,10 @@ over the file, so containers and CI can inject real values instead.
 | POST   | `/v1/functions/:id/execute`| functions + session |
 
 "session" means the `a_session_<project>` cookie from a signed-in Appwrite user.
+
+`POST /v1/register` creates an account and returns 201; it does not log the
+user in. `POST /v1/login` sets the `a_session_<project>` cookie. `POST /v1/logout`
+deletes the current session and clears the cookie.
 
 CORS: set `APPWRITE_ALLOWED_ORIGINS` to a comma-separated list of browser
 origins (e.g. `http://localhost:5173`). For local frontends set

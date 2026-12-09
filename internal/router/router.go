@@ -15,8 +15,8 @@ import (
 //
 // sessionHeader is the optional custom session header the auth middleware
 // reads before falling back to the cookie.
-func New(b *base.Base, todosTable, sessionHeader string, allowedOrigins []string) *gin.Engine {
-	h := &handlers.Handlers{Base: b, Todos: todosTable}
+func New(b *base.Base, todosTable, sessionHeader string, allowedOrigins []string, session handlers.SessionOptions) *gin.Engine {
+	h := &handlers.Handlers{Base: b, Todos: todosTable, Session: session}
 
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
@@ -46,6 +46,12 @@ func New(b *base.Base, todosTable, sessionHeader string, allowedOrigins []string
 	if hasAuth {
 		writes.Use(authSvc.Middleware(sessionHeader))
 		writes.GET("/me", h.Me)
+	}
+
+	if hasAuth {
+		v1.POST("/register", h.Register)
+		v1.POST("/login", h.Login)
+		writes.POST("/logout", h.Logout)
 	}
 
 	if hasDB {

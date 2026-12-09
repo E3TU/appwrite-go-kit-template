@@ -15,6 +15,9 @@ import (
 type Handlers struct {
 	Base  *base.Base
 	Todos string // table id for todos
+
+	// Session carries the cookie attributes login and logout write.
+	Session SessionOptions
 }
 
 // Health is a liveness probe that does not touch Appwrite.

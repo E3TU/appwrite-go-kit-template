@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/E3TU/appwrite-go-kit-template/internal/config"
+	"github.com/E3TU/appwrite-go-kit-template/internal/handlers"
 	"github.com/E3TU/appwrite-go-kit-template/internal/router"
 	"github.com/e3tu/appwrite-base"
 )
@@ -46,9 +47,21 @@ func run() error {
 		fmt.Fprintf(os.Stderr, "dev mode: allowing origins %s\n", strings.Join(env.AllowedOrigins, ", "))
 	}
 
+	sameSite := http.SameSiteLaxMode
+	if env.CookieSameSite == "none" {
+		sameSite = http.SameSiteNoneMode
+	}
+
+	sessionOpts := handlers.SessionOptions{
+		CookieName: env.CookieName,
+		Secure:     env.CookieSecure,
+		SameSite:   sameSite,
+		Header:     sessionHeader,
+	}
+
 	srv := &http.Server{
 		Addr:              env.Listen,
-		Handler:           router.New(b, env.TodosTable, sessionHeader, env.AllowedOrigins),
+		Handler:           router.New(b, env.TodosTable, sessionHeader, env.AllowedOrigins, sessionOpts),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

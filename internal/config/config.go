@@ -33,6 +33,13 @@ type Env struct {
 	// DevMode is enabled by APPWRITE_DEV_MODE. It loosens origin checks for
 	// local frontends; never enable it in a deployed service.
 	DevMode bool
+
+	// CookieName is the session cookie the API sets on login.
+	CookieName string
+	// CookieSecure adds the Secure attribute; required when SameSite is none.
+	CookieSecure bool
+	// CookieSameSite is lax (default) or none.
+	CookieSameSite string
 }
 
 // Load reads the environment.
@@ -146,12 +153,33 @@ func Load() (Env, error) {
 		listen = ":8080"
 	}
 
+	sameSite := strings.ToLower(strings.TrimSpace(os.Getenv("APPWRITE_COOKIE_SAMESITE")))
+	if sameSite == "" {
+		sameSite = "lax"
+	}
+	if sameSite != "lax" && sameSite != "none" {
+		return Env{}, fmt.Errorf("APPWRITE_COOKIE_SAMESITE must be lax or none, got %q", sameSite)
+	}
+
+	cookieSecure := strings.HasPrefix(strings.ToLower(cfg.Endpoint), "https://")
+	if v, err := envBool("APPWRITE_COOKIE_SECURE"); err != nil {
+		return Env{}, err
+	} else if v {
+		cookieSecure = true
+	}
+	if sameSite == "none" && !cookieSecure {
+		return Env{}, fmt.Errorf("APPWRITE_COOKIE_SAMESITE=none requires a Secure cookie: use an https endpoint or set APPWRITE_COOKIE_SECURE=true")
+	}
+
 	collection := Env{
 		Base:           cfg,
 		Listen:         listen,
 		TodosTable:     todosTable,
 		AllowedOrigins: allowedOrigins,
 		DevMode:        devMode,
+		CookieName:     cfg.CookieName,
+		CookieSecure:   cookieSecure,
+		CookieSameSite: sameSite,
 	}
 
 	return collection, nil
