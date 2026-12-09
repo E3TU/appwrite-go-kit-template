@@ -56,8 +56,11 @@ over the file, so containers and CI can inject real values instead.
 "session" means the `a_session_<project>` cookie from a signed-in Appwrite user.
 
 CORS: set `APPWRITE_ALLOWED_ORIGINS` to a comma-separated list of browser
-origins (e.g. `http://localhost:5173`). Empty means same-origin only, and `*`
-is rejected because the API uses credentialed requests.
+origins (e.g. `http://localhost:5173`). For local frontends set
+`APPWRITE_DEV_MODE=true` instead, which allows ports 5173, 3000 and 4173 on
+localhost and 127.0.0.1. Empty means same-origin only, and `*` is rejected
+because the API uses credentialed requests. Rejected origins are printed at
+startup and per request.
 
 ## What to look at
 

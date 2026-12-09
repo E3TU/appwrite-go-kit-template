@@ -26,8 +26,13 @@ type Env struct {
 	// TodosTable is the table the todo handlers use.
 	TodosTable string
 	// AllowedOrigins lists the browser origins permitted to call the API.
-	// Empty disables CORS entirely: same-origin requests only.
+	// Empty means same-origin only, except in dev mode where common local
+	// frontend ports are allowed.
 	AllowedOrigins []string
+
+	// DevMode is enabled by APPWRITE_DEV_MODE. It loosens origin checks for
+	// local frontends; never enable it in a deployed service.
+	DevMode bool
 }
 
 // Load reads the environment.
@@ -120,12 +125,20 @@ func Load() (Env, error) {
 		cfg.Functions = &base.FunctionsConfig{}
 	}
 
-	// Comma-separated. Never "*" when cookies are in play.
+	devMode, err := envBool("APPWRITE_DEV_MODE")
+	if err != nil {
+		return Env{}, err
+	}
+
 	allowedOrigins := splitList(os.Getenv("APPWRITE_ALLOWED_ORIGINS"))
 	for _, origin := range allowedOrigins {
 		if origin == "*" {
 			return Env{}, fmt.Errorf("APPWRITE_ALLOWED_ORIGINS must not contain \"*\" when sessions use cookies")
 		}
+	}
+
+	if devMode {
+		allowedOrigins = append(allowedOrigins, devOrigins...)
 	}
 
 	listen := strings.TrimSpace(os.Getenv("APPWRITE_LISTEN"))
@@ -138,9 +151,22 @@ func Load() (Env, error) {
 		Listen:         listen,
 		TodosTable:     todosTable,
 		AllowedOrigins: allowedOrigins,
+		DevMode:        devMode,
 	}
 
 	return collection, nil
+}
+
+// devOrigins are the local frontend ports allowed when APPWRITE_DEV_MODE is on.
+// A dev server that picks a different port shows up in the startup warning
+// instead of failing silently at the browser.
+var devOrigins = []string{
+	"http://localhost:5173",
+	"http://127.0.0.1:5173",
+	"http://localhost:3000",
+	"http://127.0.0.1:3000",
+	"http://localhost:4173",
+	"http://127.0.0.1:4173",
 }
 
 // splitList splits a comma-separated env value, trimming blanks and dropping

@@ -3,6 +3,7 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -43,7 +44,10 @@ func CORS(allowedOrigins []string, allowedHeaders []string) gin.HandlerFunc {
 		}
 
 		if _, ok := allowed[strings.ToLower(origin)]; !ok {
-			// Not an allowed origin: no CORS headers, so the browser blocks it.
+			// Not an allowed origin: no CORS headers, so the browser blocks
+			// it. Log the origin because the browser hides the reason and the
+			// port is usually the culprit.
+			fmt.Printf("cors: rejected origin %q (allowed: %s)\n", origin, strings.Join(allowedOrigins, ", "))
 			if c.Request.Method == http.MethodOptions {
 				c.AbortWithStatus(http.StatusForbidden)
 				return

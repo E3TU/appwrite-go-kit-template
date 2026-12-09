@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -39,6 +40,10 @@ func run() error {
 	sessionHeader := ""
 	if env.Base.Auth != nil {
 		sessionHeader = env.Base.Auth.SessionHeader
+	}
+
+	if env.DevMode {
+		fmt.Fprintf(os.Stderr, "dev mode: allowing origins %s\n", strings.Join(env.AllowedOrigins, ", "))
 	}
 
 	srv := &http.Server{
