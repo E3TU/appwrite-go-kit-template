@@ -6,6 +6,7 @@ package router
 
 import (
 	"github.com/E3TU/appwrite-go-kit-template/internal/handlers"
+	"github.com/E3TU/appwrite-go-kit-template/internal/middleware"
 	base "github.com/e3tu/appwrite-base"
 	"github.com/gin-gonic/gin"
 )
@@ -14,14 +15,22 @@ import (
 //
 // sessionHeader is the optional custom session header the auth middleware
 // reads before falling back to the cookie.
-func New(b *base.Base, todosTable, sessionHeader string) *gin.Engine {
+func New(b *base.Base, todosTable, sessionHeader string, allowedOrigins []string) *gin.Engine {
 	h := &handlers.Handlers{Base: b, Todos: todosTable}
 
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
 
+	// The session header must be allowed in preflight or a native-style app
+	// cannot send it from a browser.
+	var extraHeaders []string
+	if sessionHeader != "" {
+		extraHeaders = append(extraHeaders, sessionHeader)
+	}
+	r.Use(middleware.CORS(allowedOrigins, extraHeaders))
+
 	r.GET("/healthz", h.Health)
-	r.GET("capabilities", h.Capabilities)
+	r.GET("/capabilities", h.Capabilities)
 
 	v1 := r.Group("/v1")
 

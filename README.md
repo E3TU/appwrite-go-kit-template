@@ -41,6 +41,7 @@ over the file, so containers and CI can inject real values instead.
 
 | Method | Path                       | Needs             |
 |--------|----------------------------|-------------------|
+| OPTIONS| any `/v1/...`              | allowed origin    |
 | GET    | `/healthz`                 | nothing           |
 | GET    | `/capabilities`         | nothing           |
 | GET    | `/v1/todos`                | db                |
@@ -53,6 +54,10 @@ over the file, so containers and CI can inject real values instead.
 | POST   | `/v1/functions/:id/execute`| functions + session |
 
 "session" means the `a_session_<project>` cookie from a signed-in Appwrite user.
+
+CORS: set `APPWRITE_ALLOWED_ORIGINS` to a comma-separated list of browser
+origins (e.g. `http://localhost:5173`). Empty means same-origin only, and `*`
+is rejected because the API uses credentialed requests.
 
 ## What to look at
 

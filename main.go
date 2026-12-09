@@ -43,7 +43,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              env.Listen,
-		Handler:           router.New(b, env.TodosTable, sessionHeader),
+		Handler:           router.New(b, env.TodosTable, sessionHeader, env.AllowedOrigins),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

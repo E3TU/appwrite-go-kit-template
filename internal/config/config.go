@@ -25,6 +25,9 @@ type Env struct {
 	Listen string
 	// TodosTable is the table the todo handlers use.
 	TodosTable string
+	// AllowedOrigins lists the browser origins permitted to call the API.
+	// Empty disables CORS entirely: same-origin requests only.
+	AllowedOrigins []string
 }
 
 // Load reads the environment.
@@ -117,16 +120,39 @@ func Load() (Env, error) {
 		cfg.Functions = &base.FunctionsConfig{}
 	}
 
+	// Comma-separated. Never "*" when cookies are in play.
+	allowedOrigins := splitList(os.Getenv("APPWRITE_ALLOWED_ORIGINS"))
+	for _, origin := range allowedOrigins {
+		if origin == "*" {
+			return Env{}, fmt.Errorf("APPWRITE_ALLOWED_ORIGINS must not contain \"*\" when sessions use cookies")
+		}
+	}
+
 	listen := strings.TrimSpace(os.Getenv("APPWRITE_LISTEN"))
 	if listen == "" {
 		listen = ":8080"
 	}
 
-	return Env{
-		Base:       cfg,
-		Listen:     listen,
-		TodosTable: todosTable,
-	}, nil
+	collection := Env{
+		Base:           cfg,
+		Listen:         listen,
+		TodosTable:     todosTable,
+		AllowedOrigins: allowedOrigins,
+	}
+
+	return collection, nil
+}
+
+// splitList splits a comma-separated env value, trimming blanks and dropping
+// empty entries.
+func splitList(raw string) []string {
+	var out []string
+	for _, part := range strings.Split(raw, ",") {
+		if p := strings.TrimSpace(part); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // loadDotEnv reads ./.env when it exists.
