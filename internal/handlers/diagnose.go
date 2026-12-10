@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/appwrite/sdk-for-go/v7/account"
+	"github.com/appwrite/sdk-for-go/v7/query"
 	"github.com/appwrite/sdk-for-go/v7/users"
 	"github.com/gin-gonic/gin"
 )
@@ -61,8 +62,11 @@ func (h *Handlers) Diagnose(c *gin.Context) {
 
 	// Prove the admin path independently: if this fails, the API key is wrong
 	// and everything downstream of it is noise.
+	//
+	// Queries must be built with the SDK helpers. Appwrite expects a JSON
+	// encoded query, so a hand-written "limit(1)" is rejected as a syntax error.
 	svc := users.New(h.Base.Client())
-	if _, err := svc.List(svc.WithListQueries([]string{"limit(1)"})); err != nil {
+	if _, err := svc.List(svc.WithListQueries([]string{query.Limit(1)})); err != nil {
 		notes = append(notes, "admin list users failed: "+describe(err))
 	} else {
 		notes = append(notes, "admin list users ok")
