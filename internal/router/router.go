@@ -31,6 +31,8 @@ func New(b *base.Base, todosTable, sessionHeader string, allowedOrigins []string
 
 	r.GET("/healthz", h.Health)
 	r.GET("/v1/capabilities", h.Capabilities)
+	// Diagnostic endpoint: remove before deploying anywhere real.
+	r.GET("/v1/diagnose", h.Diagnose)
 
 	v1 := r.Group("/v1")
 
