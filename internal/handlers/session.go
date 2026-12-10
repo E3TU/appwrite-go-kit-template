@@ -184,16 +184,6 @@ func clearSessionCookie(c *gin.Context, opts SessionOptions) {
 	})
 }
 
-// isSessionActive reports Appwrite's "session already exists" rejection.
-//
-// The SDK exposes the status code but not a typed error, so the message is the
-// only signal available.
-func isSessionActive(err error) bool {
-	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "session is active") ||
-		strings.Contains(msg, "user_session_already_exists")
-}
-
 // deleteCurrentSession removes the session that authenticated this request.
 //
 // The secret is read from the same extraction path the middleware uses, then
