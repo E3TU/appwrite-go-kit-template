@@ -74,6 +74,10 @@ func (h *Handlers) Register(c *gin.Context) {
 }
 
 // Login exchanges email and password for a session and sets the session cookie.
+//
+// The request may already carry a session cookie. Appwrite refuses to mint a
+// second session while one is presented, so this call deliberately ignores any
+// incoming cookie: the per-request client gets no Cookie header at all.
 func (h *Handlers) Login(c *gin.Context) {
 	acc, ok := h.account(c)
 	if !ok {
@@ -86,17 +90,15 @@ func (h *Handlers) Login(c *gin.Context) {
 		return
 	}
 
-	// Drop any stale cookie first: Appwrite refuses a new session while an old
-	// one is presented, and the browser would otherwise keep sending it.
-	clearSessionCookie(c, h.Session)
-
 	session, err := acc.CreateEmailPasswordSession(strings.TrimSpace(in.Email), in.Password)
 	if err != nil {
-		if isSessionActive(err) {
-			c.JSON(http.StatusConflict, gin.H{"error": "a session is already active; sign out first"})
-			return
-		}
 		writeSDKError(c, err)
+		return
+	}
+
+	if session.Secret == "" {
+		// Appwrite omits the secret unless the call came from a guest client.
+		c.JSON(http.StatusBadGateway, gin.H{"error": "Appwrite returned a session without a secret"})
 		return
 	}
 
@@ -129,6 +131,46 @@ func (h *Handlers) Logout(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// account returns the SDK account service or writes 503 when auth is disabled.
+//
+// It uses the anonymous client: the shared client carries the API key, which
+// makes Appwrite treat the call as an admin session and refuse to create a
+// user session.
+func (h *Handlers) account(c *gin.Context) (*account.Account, bool) {
+	if _, ok := h.Base.Auth(); !ok {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "auth capability disabled"})
+		return nil, false
+	}
+	return account.New(h.forUser(c)), true
+}
+
+// forUser is the client used for account operations on behalf of the caller.
+//
+// It is a copy of the SDK client with the admin key removed and no forwarded
+// credentials: Appwrite treats a keyed client as admin, and an inbound session
+// cookie would block creating a new one. The API key is worthless here because
+// every account route this uses is user-scoped.
+func (h *Handlers) forUser(c *gin.Context) client.Client {
+	c.Request.Header.Del("Cookie")
+	return anonymousClient(h.Base.Client())
+}
+
+// anonymousClient is a copy of c with the API key removed.
+//
+// The SDK client is a value, so the header map has to be copied too; deleting
+// from the shared map would strip the key from the admin client as well.
+func anonymousClient(c client.Client) client.Client {
+	headers := make(map[string]string, len(c.Headers))
+	for k, v := range c.Headers {
+		if strings.EqualFold(k, "X-Appwrite-Key") {
+			continue
+		}
+		headers[k] = v
+	}
+	c.Headers = headers
+	return c
+}
+
 // clearSessionCookie expires the session cookie in the caller's browser.
 func clearSessionCookie(c *gin.Context, opts SessionOptions) {
 	if opts.CookieName == "" {
@@ -155,49 +197,23 @@ func isSessionActive(err error) bool {
 		strings.Contains(msg, "user_session_already_exists")
 }
 
-// account returns the SDK account service or writes 503 when auth is disabled.
-//
-// It uses the anonymous client: the shared client carries the API key, which
-// makes Appwrite treat the call as an admin session and refuse to create a
-// user session.
-func (h *Handlers) account(c *gin.Context) (*account.Account, bool) {
-	if _, ok := h.Base.Auth(); !ok {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "auth capability disabled"})
-		return nil, false
-	}
-	return account.New(anonymousClient(h.Base.Client())), true
-}
-
-// anonymousClient is a copy of c with the API key removed.
-//
-// The SDK client is a value, so the header map has to be copied too; deleting
-// from the shared map would strip the key from the admin client as well.
-func anonymousClient(c client.Client) client.Client {
-	headers := make(map[string]string, len(c.Headers))
-	for k, v := range c.Headers {
-		if k == "X-Appwrite-Key" {
-			continue
-		}
-		headers[k] = v
-	}
-	c.Headers = headers
-	return c
-}
-
 // deleteCurrentSession removes the session that authenticated this request.
 //
 // The secret is read from the same extraction path the middleware uses, then
-// sent as X-Appwrite-Session, so logout never relies on whatever Appwrite's
-// own cookie handling does at the edge.
+// forwarded as the session cookie, so logout never relies on whatever
+// Appwrite's own cookie handling does at the edge.
 func (h *Handlers) deleteCurrentSession(c *gin.Context) error {
 	sess, err := auth.ExtractSession(c.Request, h.Session.Header, h.Session.CookieName)
 	if err != nil {
 		return err
 	}
 
-	client := h.Base.Client()
-	client.AddHeader("X-Appwrite-Session", sess.Secret)
+	cl := anonymousClient(h.Base.Client())
+	cl.AddHeader("Cookie", h.Session.CookieName+"="+sess.Secret)
 
-	_, err = account.New(client).DeleteSessions()
+	_, err = account.New(cl).DeleteSession(sess.Secret)
+	if err != nil {
+		_, err = account.New(cl).DeleteSessions()
+	}
 	return err
 }
