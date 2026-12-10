@@ -97,7 +97,8 @@ func (h *Handlers) Login(c *gin.Context) {
 	}
 
 	if session.Secret == "" {
-		// Appwrite omits the secret unless the call came from a guest client.
+		// Without the secret the cookie would be worthless, so say so instead
+		// of leaving the caller signed out with a 200.
 		c.JSON(http.StatusBadGateway, gin.H{"error": "Appwrite returned a session without a secret"})
 		return
 	}
@@ -132,10 +133,6 @@ func (h *Handlers) Logout(c *gin.Context) {
 }
 
 // account returns the SDK account service or writes 503 when auth is disabled.
-//
-// It uses the anonymous client: the shared client carries the API key, which
-// makes Appwrite treat the call as an admin session and refuse to create a
-// user session.
 func (h *Handlers) account(c *gin.Context) (*account.Account, bool) {
 	if _, ok := h.Base.Auth(); !ok {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "auth capability disabled"})
@@ -146,13 +143,13 @@ func (h *Handlers) account(c *gin.Context) (*account.Account, bool) {
 
 // forUser is the client used for account operations on behalf of the caller.
 //
-// It is a copy of the SDK client with the admin key removed and no forwarded
-// credentials: Appwrite treats a keyed client as admin, and an inbound session
-// cookie would block creating a new one. The API key is worthless here because
-// every account route this uses is user-scoped.
+// It keeps the admin key. Register requires it, and Appwrite 2.x only returns
+// the session secret when the request is keyed but userless. A request whose
+// session cookie is empty is keyed and userless, so the inbound cookie is
+// dropped and the key does the rest.
 func (h *Handlers) forUser(c *gin.Context) client.Client {
 	c.Request.Header.Del("Cookie")
-	return anonymousClient(h.Base.Client())
+	return h.Base.Client()
 }
 
 // anonymousClient is a copy of c with the API key removed.
